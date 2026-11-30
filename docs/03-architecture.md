@@ -579,7 +579,7 @@ Orchestration via Aspire:
 
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
-builder.AddProject<Projects.MudBlazor_Mcp>("mudblazor-mcp");
+builder.AddProject<Projects.MudDocs>("muddocs");
 builder.Build().Run();
 ```
 
