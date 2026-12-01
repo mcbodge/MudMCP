@@ -112,8 +112,10 @@ description or features. `--names-only` lists all filtered names, without code.
 | `--format compact\|markdown\|json` | Compact by default. |
 | `--help` or `-h` after a command | Print that command's help and exit 0. |
 
-MCP launches are unchanged: no arguments or host-style arguments go to the
-server; `--stdio` selects stdio, default HTTP or `--http` selects HTTP.
+MCP launches are unchanged: host-style arguments go to the server, and so does
+a launch with no arguments when `MUDBLAZOR_VERSION` is set (IIS); without it, no
+arguments print CLI help. `--stdio` selects stdio, default HTTP or `--http`
+selects HTTP.
 Combining `--stdio` and `--http` exits 1 before version resolution.
 
 ## Output formats

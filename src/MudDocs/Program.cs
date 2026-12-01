@@ -4,4 +4,4 @@
 using MudDocs.Cli;
 using MudDocs.Hosting;
 
-return CliApp.IsCliInvocation(args) ? await CliApp.RunAsync(args) : await McpServerHost.RunAsync(args);
+return CliApp.IsCliInvocation(args, Environment.GetEnvironmentVariable) ? await CliApp.RunAsync(args) : await McpServerHost.RunAsync(args);

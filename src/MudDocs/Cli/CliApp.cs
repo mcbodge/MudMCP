@@ -7,13 +7,13 @@ using System.Text;
 using System.Text.Json;
 using MudDocs.Configuration;
 using MudDocs.Services;
+using MudDocs.Tools;
 
 namespace MudDocs.Cli;
 
 /// <summary>
 /// The command-line front end: routing (REQ-001), argument parsing, global options (REQ-003),
-/// exit-code mapping (REQ-004), and the command table (REQ-005). Additional commands are
-/// registered by later tasks.
+/// exit-code mapping (REQ-004), and the command table (REQ-005).
 /// </summary>
 internal static class CliApp
 {
@@ -31,13 +31,16 @@ internal static class CliApp
     /// </summary>
     internal sealed record CliContext(string Version, string DataPath, CliFormat Format, IndexStore Store, TextWriter Out);
 
-    /// <summary>A single row of the command table (REQ-005).</summary>
+    /// <summary>
+    /// A single row of the command table (REQ-005). <see cref="ValueOptions"/> maps each value
+    /// option to the placeholder shown in command help.
+    /// </summary>
     private sealed record CliCommand(
         string Name,
         string Usage,
         string Summary,
         string Example,
-        IReadOnlySet<string> ValueOptions,
+        IReadOnlyDictionary<string, string> ValueOptions,
         IReadOnlySet<string> FlagOptions,
         int MinPositionals,
         int MaxPositionals,
@@ -46,6 +49,8 @@ internal static class CliApp
         Func<CliContext, CliArgs, CancellationToken, Task<int>> Handler);
 
     private static readonly IReadOnlySet<string> NoOptions = new HashSet<string>(StringComparer.Ordinal);
+
+    private static readonly IReadOnlyDictionary<string, string> NoValueOptions = new Dictionary<string, string>(StringComparer.Ordinal);
 
     private static readonly IReadOnlyList<CliCommand> CommandTable = BuildCommandTable();
 
@@ -57,13 +62,14 @@ internal static class CliApp
 
     /// <summary>
     /// Returns <see langword="true"/> when <paramref name="args"/> should run as a CLI command
-    /// rather than the MCP server (REQ-001).
+    /// rather than the MCP server (REQ-001). A launch without arguments shows CLI help unless
+    /// <c>MUDBLAZOR_VERSION</c> is set, so env-configured hosts such as IIS still start the server.
     /// </summary>
-    internal static bool IsCliInvocation(string[] args)
+    internal static bool IsCliInvocation(string[] args, Func<string, string?> getEnvironmentVariable)
     {
         if (args.Length == 0)
         {
-            return false;
+            return string.IsNullOrWhiteSpace(getEnvironmentVariable(VersionArgument.EnvironmentVariableName));
         }
 
         var first = args[0];
@@ -186,7 +192,7 @@ internal static class CliApp
                 return await FinishSuccessAsync(CliExitCodes.Success).ConfigureAwait(false);
             }
 
-            var valueOptions = new HashSet<string>(command.ValueOptions, StringComparer.Ordinal)
+            var valueOptions = new HashSet<string>(command.ValueOptions.Keys, StringComparer.Ordinal)
             {
                 "--version",
                 "--data-path",
@@ -267,7 +273,7 @@ internal static class CliApp
                 Usage: "help [command]",
                 Summary: "Show CLI or command help",
                 Example: "muddocs help props",
-                ValueOptions: NoOptions,
+                ValueOptions: NoValueOptions,
                 FlagOptions: NoOptions,
                 MinPositionals: 0,
                 MaxPositionals: 1,
@@ -279,7 +285,7 @@ internal static class CliApp
                 Usage: "index-status",
                 Summary: "Show cached index status",
                 Example: "muddocs index-status --version 9.0.0",
-                ValueOptions: NoOptions,
+                ValueOptions: NoValueOptions,
                 FlagOptions: NoOptions,
                 MinPositionals: 0,
                 MaxPositionals: 0,
@@ -291,7 +297,7 @@ internal static class CliApp
                 Usage: "index",
                 Summary: "Build cached index for a version",
                 Example: "muddocs index --version 9.0.0",
-                ValueOptions: NoOptions,
+                ValueOptions: NoValueOptions,
                 FlagOptions: NoOptions,
                 MinPositionals: 0,
                 MaxPositionals: 0,
@@ -303,7 +309,7 @@ internal static class CliApp
                 Usage: "component <name>",
                 Summary: "Show component details",
                 Example: "muddocs component MudButton --version 9.0.0",
-                ValueOptions: NoOptions,
+                ValueOptions: NoValueOptions,
                 FlagOptions: new HashSet<string>(StringComparer.Ordinal) { "--no-inherited", "--no-examples" },
                 MinPositionals: 1,
                 MaxPositionals: 1,
@@ -315,7 +321,12 @@ internal static class CliApp
                 Usage: "props <name>",
                 Summary: "Show component parameters",
                 Example: "muddocs props MudButton --filter Color,Variant,Size --version 9.0.0",
-                ValueOptions: new HashSet<string>(StringComparer.Ordinal) { "--filter", "--category", "--limit" },
+                ValueOptions: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["--filter"] = "<name,pat*>",
+                    ["--category"] = "<category>",
+                    ["--limit"] = "<n>",
+                },
                 FlagOptions: new HashSet<string>(StringComparer.Ordinal) { "--required-only", "--no-inherited", "--desc" },
                 MinPositionals: 1,
                 MaxPositionals: 1,
@@ -327,7 +338,11 @@ internal static class CliApp
                 Usage: "events <name>",
                 Summary: "Show component events",
                 Example: "muddocs events MudButton --version 9.0.0",
-                ValueOptions: new HashSet<string>(StringComparer.Ordinal) { "--filter", "--limit" },
+                ValueOptions: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["--filter"] = "<name,pat*>",
+                    ["--limit"] = "<n>",
+                },
                 FlagOptions: new HashSet<string>(StringComparer.Ordinal) { "--no-inherited", "--desc" },
                 MinPositionals: 1,
                 MaxPositionals: 1,
@@ -339,7 +354,11 @@ internal static class CliApp
                 Usage: "methods <name>",
                 Summary: "Show component methods",
                 Example: "muddocs methods MudDataGrid --filter \"*Async\" --version 9.0.0",
-                ValueOptions: new HashSet<string>(StringComparer.Ordinal) { "--filter", "--limit" },
+                ValueOptions: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["--filter"] = "<name,pat*>",
+                    ["--limit"] = "<n>",
+                },
                 FlagOptions: new HashSet<string>(StringComparer.Ordinal) { "--no-inherited", "--desc" },
                 MinPositionals: 1,
                 MaxPositionals: 1,
@@ -351,7 +370,11 @@ internal static class CliApp
                 Usage: "examples <name>",
                 Summary: "Show component examples",
                 Example: "muddocs examples MudButton --names-only --version 9.0.0",
-                ValueOptions: new HashSet<string>(StringComparer.Ordinal) { "--filter", "--limit" },
+                ValueOptions: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["--filter"] = "<text>",
+                    ["--limit"] = "<n>",
+                },
                 FlagOptions: new HashSet<string>(StringComparer.Ordinal) { "--names-only" },
                 MinPositionals: 1,
                 MaxPositionals: 1,
@@ -363,7 +386,7 @@ internal static class CliApp
                 Usage: "example <name> <example-name...>",
                 Summary: "Show a named component example",
                 Example: "muddocs example MudButton \"Icon Label\" --version 9.0.0",
-                ValueOptions: NoOptions,
+                ValueOptions: NoValueOptions,
                 FlagOptions: NoOptions,
                 MinPositionals: 2,
                 MaxPositionals: int.MaxValue,
@@ -375,7 +398,10 @@ internal static class CliApp
                 Usage: "api <type>",
                 Summary: "Show a type's API reference",
                 Example: "muddocs api DialogParameters --version 9.0.0",
-                ValueOptions: new HashSet<string>(StringComparer.Ordinal) { "--members" },
+                ValueOptions: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["--members"] = AllowedValues(ApiReferenceTools.ValidMemberTypes),
+                },
                 FlagOptions: new HashSet<string>(StringComparer.Ordinal) { "--desc" },
                 MinPositionals: 1,
                 MaxPositionals: 1,
@@ -387,7 +413,7 @@ internal static class CliApp
                 Usage: "enum <name>",
                 Summary: "Show enum values",
                 Example: "muddocs enum Color --version 9.0.0",
-                ValueOptions: NoOptions,
+                ValueOptions: NoValueOptions,
                 FlagOptions: new HashSet<string>(StringComparer.Ordinal) { "--desc" },
                 MinPositionals: 1,
                 MaxPositionals: 1,
@@ -399,7 +425,10 @@ internal static class CliApp
                 Usage: "related <name>",
                 Summary: "Show related components",
                 Example: "muddocs related MudDialog --version 9.0.0",
-                ValueOptions: new HashSet<string>(StringComparer.Ordinal) { "--type" },
+                ValueOptions: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["--type"] = AllowedValues(ComponentSearchTools.ValidRelationshipTypes),
+                },
                 FlagOptions: NoOptions,
                 MinPositionals: 1,
                 MaxPositionals: 1,
@@ -411,7 +440,11 @@ internal static class CliApp
                 Usage: "search <query...>",
                 Summary: "Search the component catalog",
                 Example: "muddocs search \"date picker\" --version 9.0.0",
-                ValueOptions: new HashSet<string>(StringComparer.Ordinal) { "--in", "--limit" },
+                ValueOptions: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["--in"] = AllowedValues(ComponentSearchTools.ValidSearchInOptions),
+                    ["--limit"] = "<n>",
+                },
                 FlagOptions: NoOptions,
                 MinPositionals: 1,
                 MaxPositionals: int.MaxValue,
@@ -423,7 +456,10 @@ internal static class CliApp
                 Usage: "list",
                 Summary: "List components by category",
                 Example: "muddocs list --category Buttons --version 9.0.0",
-                ValueOptions: new HashSet<string>(StringComparer.Ordinal) { "--category" },
+                ValueOptions: new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["--category"] = "<category>",
+                },
                 FlagOptions: new HashSet<string>(StringComparer.Ordinal) { "--desc" },
                 MinPositionals: 0,
                 MaxPositionals: 0,
@@ -435,7 +471,7 @@ internal static class CliApp
                 Usage: "categories",
                 Summary: "List component categories and counts",
                 Example: "muddocs categories --version 9.0.0",
-                ValueOptions: NoOptions,
+                ValueOptions: NoValueOptions,
                 FlagOptions: NoOptions,
                 MinPositionals: 0,
                 MaxPositionals: 0,
@@ -490,10 +526,11 @@ internal static class CliApp
         builder.AppendLine("usage: muddocs <command> [arguments] [options]");
         builder.AppendLine();
         builder.AppendLine("commands:");
+        var usageWidth = CommandTable.Max(command => command.Usage.Length) + 2;
         foreach (var name in CommandNames)
         {
             var command = CommandsByName[name];
-            builder.Append("  ").Append(command.Usage.PadRight(38)).AppendLine(command.Summary);
+            builder.Append("  ").Append(command.Usage.PadRight(usageWidth)).AppendLine(command.Summary);
         }
 
         builder.AppendLine();
@@ -502,7 +539,9 @@ internal static class CliApp
         builder.AppendLine("  --data-path <dir> Cache directory (default: ~/.muddocs)");
         builder.AppendLine("  --format <fmt>    Output format: compact (default), markdown, json");
         builder.AppendLine();
-        builder.AppendLine("MCP server: muddocs --stdio or muddocs --http");
+        builder.AppendLine("exit codes: 0 success, 1 error, 2 usage, 3 not indexed, 4 not found, 130 cancelled");
+        builder.AppendLine();
+        builder.AppendLine("MCP server: muddocs --stdio or muddocs --http, with --version X.Y.Z or MUDBLAZOR_VERSION");
 
         await writer.WriteAsync(builder.ToString().AsMemory(), cancellationToken).ConfigureAwait(false);
     }
@@ -511,11 +550,12 @@ internal static class CliApp
     {
         var builder = new StringBuilder();
         builder.Append("usage: muddocs ").AppendLine(command.Usage);
+        builder.AppendLine(command.Summary);
 
         var opts = new List<string>();
-        foreach (var option in command.ValueOptions.OrderBy(o => o, StringComparer.Ordinal))
+        foreach (var (option, placeholder) in command.ValueOptions.OrderBy(o => o.Key, StringComparer.Ordinal))
         {
-            opts.Add($"{option} <val>");
+            opts.Add($"{option} {placeholder}");
         }
 
         foreach (var flag in command.FlagOptions.OrderBy(f => f, StringComparer.Ordinal))
@@ -528,13 +568,12 @@ internal static class CliApp
             builder.Append("options: ").AppendLine(string.Join(", ", opts));
         }
 
-        if (!string.IsNullOrEmpty(command.Example))
-        {
-            builder.Append("example: ").AppendLine(command.Example);
-        }
+        builder.Append("example: ").AppendLine(command.Example);
 
         await writer.WriteAsync(builder.ToString().AsMemory(), cancellationToken).ConfigureAwait(false);
     }
+
+    private static string AllowedValues(IEnumerable<string> values) => $"<{string.Join('|', values)}>";
 
     private static async Task WriteTimingAsync(TextWriter stderr, double elapsedMs)
     {

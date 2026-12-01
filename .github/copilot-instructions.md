@@ -2,7 +2,7 @@
 
 MCP (Model Context Protocol) server and token-efficient CLI that give AI assistants **version-accurate** MudBlazor component documentation. It clones the MudBlazor repo at a specific tag, parses source with Roslyn, builds an in-memory index of ~85 components, and exposes it via 12 MCP tools or compact terminal queries.
 
-**Tech Stack:** .NET 10, ASP.NET Core, Roslyn (`Microsoft.CodeAnalysis.CSharp`), LibGit2Sharp, Aspire 13.5.3, xunit.v3 + Moq on Microsoft Testing Platform.
+**Tech Stack:** .NET 10, ASP.NET Core, Roslyn (`Microsoft.CodeAnalysis.CSharp`), LibGit2Sharp, Aspire 17.0.0, xunit.v3 + Moq on Microsoft Testing Platform.
 
 ## Documentation Map (read these before duplicating knowledge)
 
@@ -136,4 +136,4 @@ public static async Task<string> GetComponentDetailAsync(
 ## Related Customizations
 
 - Local domain agent in [.github/agents/](agents/): `csharp-expert`. To consume this server, and for MudBlazor or MCP-server engineering, use the [Clowder](https://github.com/mcbodge/clowder) agents — **CAT MudBlazor Engineer**, **CAT C# MCP Engineer**, and the `(MudBlazor)` planner and executor variants — which query the `mudblazor/*` MCP tools.
-- Health checks: `/health`, `/health/ready`, `/health/live`. Aspire SDK pinned in [Directory.Packages.props](../Directory.Packages.props) (`Aspire.AppHost.Sdk` 13.5.3).
+- Health checks: `/health`, `/health/ready`, `/health/live`. Aspire pinned in [Directory.Packages.props](../Directory.Packages.props) (`Aspire.Hosting.AppHost` + `Aspire.Hosting.Dotnet` 17.0.0); the AppHost uses `AddDotnetProject` and running it requires the [Aspire CLI](https://aspire.dev/get-started/install-cli/).

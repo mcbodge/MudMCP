@@ -105,7 +105,7 @@ These Inspector examples use the local HTTP transport. For IIS deployments, use 
 # Launch the Inspector against the dnx-hosted server (restores MudDocs from nuget.org)
 npx @modelcontextprotocol/inspector \
   --command "dnx" \
-  --args "MudDocs@1.0.2 --yes -- --stdio"
+  --args "MudDocs --yes -- --stdio"
 ```
 
 Set the docs version via the `MUDBLAZOR_VERSION` environment variable before launching (for example `export MUDBLAZOR_VERSION=9.0.0` or `$env:MUDBLAZOR_VERSION="9.0.0"`), because `dnx` reserves `--version` for the package version. If you're building from source, pack locally and use `--args "MudDocs --source ./nupkg --yes -- --stdio"`.
@@ -384,7 +384,7 @@ Run with increased verbosity:
 
 ```bash
 # Set environment variable
-$env:Logging__LogLevel__MudBlazor_Mcp = "Debug"
+$env:Logging__LogLevel__MudDocs = "Debug"
 dotnet run -- --stdio
 ```
 

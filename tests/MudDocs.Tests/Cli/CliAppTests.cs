@@ -22,7 +22,6 @@ public class CliAppTests
     [InlineData(new[] { "--help" }, true)]
     [InlineData(new[] { "-h" }, true)]
     [InlineData(new[] { "serach" }, true)]
-    [InlineData(new string[] { }, false)]
     [InlineData(new[] { "--stdio" }, false)]
     [InlineData(new[] { "--http" }, false)]
     [InlineData(new[] { "--version" }, false)]
@@ -30,7 +29,19 @@ public class CliAppTests
     [InlineData(new[] { "urls=http://localhost:9000" }, false)]
     [InlineData(new[] { "/urls" }, false)]
     public void IsCliInvocation_ClassifiesFirstArgument(string[] args, bool expected) =>
-        Assert.Equal(expected, CliApp.IsCliInvocation(args));
+        Assert.Equal(expected, CliApp.IsCliInvocation(args, EmptyEnv()));
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData(" ", true)]
+    [InlineData("9.0.0", false)]
+    public void IsCliInvocation_NoArguments_ShowsHelpUnlessVersionEnvironmentVariableIsSet(string? version, bool expected)
+    {
+        var env = Env(new Dictionary<string, string?>(StringComparer.Ordinal) { ["MUDBLAZOR_VERSION"] = version });
+
+        Assert.Equal(expected, CliApp.IsCliInvocation([], env));
+    }
 
     [Fact]
     public async Task Help_ListsEveryCommandName()
@@ -49,7 +60,7 @@ public class CliAppTests
     }
 
     [Fact]
-    public async Task SubcommandHelpFlag_OutputsConcise3LineHelp()
+    public async Task SubcommandHelpFlag_OutputsUsageSummaryOptionsAndExample()
     {
         var stdout = new StringWriter();
         var stderr = new StringWriter();
@@ -58,10 +69,23 @@ public class CliAppTests
 
         Assert.Equal(0, exit);
         var lines = stdout.ToString().TrimEnd().Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
-        Assert.True(lines.Length <= 3, $"Expected <= 3 lines for subcommand help, got {lines.Length}");
-        Assert.StartsWith("usage: muddocs props", lines[0]);
-        Assert.StartsWith("options:", lines[1]);
-        Assert.StartsWith("example: muddocs props", lines[2]);
+        Assert.Equal(4, lines.Length);
+        Assert.Equal("usage: muddocs props <name>", lines[0]);
+        Assert.Equal("Show component parameters", lines[1]);
+        Assert.Equal("options: --category <category>, --filter <name,pat*>, --limit <n>, --desc, --no-inherited, --required-only", lines[2]);
+        Assert.Equal("example: muddocs props MudButton --filter Color,Variant,Size --version 9.0.0", lines[3]);
+    }
+
+    [Fact]
+    public async Task SubcommandHelpFlag_ShowsAllowedValues()
+    {
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+
+        var exit = await CliApp.RunAsync(["search", "--help"], stdout, stderr, EmptyEnv(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("--in <name|description|parameters|examples|all>", stdout.ToString());
     }
 
     [Fact]
@@ -76,6 +100,7 @@ public class CliAppTests
         var output = stdout.ToString();
         Assert.Contains("usage: muddocs <command>", output);
         Assert.Contains("global options:", output);
+        Assert.Contains("exit codes: 0 success, 1 error, 2 usage, 3 not indexed, 4 not found, 130 cancelled", output);
         Assert.Contains("MCP server:", output);
     }
 

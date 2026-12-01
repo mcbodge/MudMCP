@@ -95,8 +95,10 @@ muddocs args -> Program.cs: CliApp.IsCliInvocation(args)
 ```
 
 CLI routing applies when the first argument is `help`, `--help` or `-h`, or
-starts with neither `-` nor `/` and contains no `=`. No arguments, `--stdio`,
-`--http`, `--version`, `--urls`, host `key=value` and `/key` stay on the MCP path.
+starts with neither `-` nor `/` and contains no `=`. No arguments show CLI help
+unless `MUDBLAZOR_VERSION` is set (IIS-style hosting), which stays on the MCP
+path. `--stdio`, `--http`, `--version`, `--urls`, host `key=value` and `/key`
+always stay on the MCP path.
 `--http` explicitly selects the existing default transport; combining it with
 `--stdio` is an error before version resolution.
 
@@ -579,7 +581,7 @@ Orchestration via Aspire:
 
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
-builder.AddProject<Projects.MudDocs>("muddocs");
+builder.AddDotnetProject("muddocs", "../MudDocs/MudDocs.csproj");
 builder.Build().Run();
 ```
 

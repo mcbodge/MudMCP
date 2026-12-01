@@ -133,7 +133,7 @@ In stdio mode:
 
 ### With Aspire Dashboard
 
-For development with observability:
+For development with observability (requires the [Aspire CLI](https://aspire.dev/get-started/install-cli/); `dotnet run` hands off to it):
 
 ```bash
 cd src/MudDocs.AppHost
@@ -154,10 +154,10 @@ The docs version is supplied through the `MUDBLAZOR_VERSION` environment variabl
 
 ```bash
 # PowerShell
-$env:MUDBLAZOR_VERSION = "9.0.0"; dnx MudDocs@1.0.2 --yes -- --stdio
+$env:MUDBLAZOR_VERSION = "9.0.0"; dnx MudDocs --yes -- --stdio
 
 # bash
-MUDBLAZOR_VERSION=9.0.0 dnx MudDocs@1.0.2 --yes -- --stdio
+MUDBLAZOR_VERSION=9.0.0 dnx MudDocs --yes -- --stdio
 ```
 
 > **Building from source?** Pack it locally and add `--source`:

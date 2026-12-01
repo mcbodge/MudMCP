@@ -52,7 +52,7 @@ The HTTP URL shown here is the local `dotnet run` default. IIS deployments use t
   "servers": {
     "mudblazor": {
       "command": "dnx",
-      "args": ["MudDocs@1.0.2", "--yes", "--", "--stdio"],
+      "args": ["MudDocs", "--yes", "--", "--stdio"],
       "env": {
         "MUDBLAZOR_VERSION": "9.0.0",
         "MudBlazor__Repository__DataPath": "${userHome}/.muddocs"
@@ -69,7 +69,7 @@ The HTTP URL shown here is the local `dotnet run` default. IIS deployments use t
   "mcpServers": {
     "mudblazor": {
       "command": "dnx",
-      "args": ["MudDocs@1.0.2", "--yes", "--", "--stdio"],
+      "args": ["MudDocs", "--yes", "--", "--stdio"],
       "env": {
         "MUDBLAZOR_VERSION": "9.0.0",
         "MudBlazor__Repository__DataPath": "C:/Users/you/.muddocs"
@@ -89,7 +89,7 @@ The HTTP URL shown here is the local `dotnet run` default. IIS deployments use t
         "transport": {
           "type": "stdio",
           "command": "dnx",
-          "args": ["MudDocs@1.0.2", "--yes", "--", "--stdio"]
+          "args": ["MudDocs", "--yes", "--", "--stdio"]
         },
         "env": {
           "MUDBLAZOR_VERSION": "9.0.0",

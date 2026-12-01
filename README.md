@@ -33,7 +33,7 @@ Mud MCP bridges the gap between AI assistants and MudBlazor component documentat
 
 - **Version-Aware**: Serves documentation for the exact MudBlazor version your project uses
 - **AI-Optimized Output**: Formats responses in Markdown for optimal LLM consumption
-- **Production-Ready**: Built with Aspire 13.1, health checks, and observability
+- **Production-Ready**: Built with Aspire 17, health checks, and observability
 - **Flexible Deployment**: Supports both HTTP and stdio transports
 - **Multi-Version Cache**: Caches up to 3 versions simultaneously with LRU eviction — instant startup after first run
 
@@ -127,7 +127,7 @@ Restart your assistant and ask it something like *"List all MudBlazor button com
 
 ### Notes
 
-- **Latest vs pinned version:** `MudDocs` (no suffix) always fetches the **latest** published tool. For a reproducible setup, pin a release by appending `@<version>` — e.g. `"args": ["MudDocs@1.0.2", "--yes", "--", "--stdio"]`. Browse released versions on [nuget.org](https://www.nuget.org/packages/MudDocs).
+- **Latest vs pinned version:** `MudDocs` (no suffix) always fetches the **latest** published tool. For a reproducible setup, pin a release by appending `@<version>` — e.g. `"args": ["MudDocs@<version>", "--yes", "--", "--stdio"]`. Browse released versions on [nuget.org](https://www.nuget.org/packages/MudDocs).
 - **`MUDBLAZOR_VERSION` vs `--version`:** `dnx` reserves its own `--version` flag for the *package* version, so the MudBlazor docs version is supplied through the `MUDBLAZOR_VERSION` environment variable. Everything after `--` is forwarded to the server, so you may append `"--version", "9.0.0"` there instead of the env var.
 - **`MudBlazor__Repository__DataPath` (shared cache):** where cloned repos and indexes are stored. Point every project at one fixed folder so they share a single cache instead of each cloning ~500 MB into its own working-directory `./data`. Omit it to use `./data` relative to the client's working directory.
 - **What to use for `${userHome}`:** VS Code expands `${userHome}` to your home directory automatically — `C:\Users\<you>` (Windows), `/home/<you>` (Linux), `/Users/<you>` (macOS). Clients that don't expand variables (Claude Desktop, Cursor) need a **literal absolute path** instead, e.g. `C:/Users/<you>/.muddocs` or `/home/<you>/.muddocs`.

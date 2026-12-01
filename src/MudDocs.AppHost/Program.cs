@@ -1,5 +1,5 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddProject<Projects.MudDocs>("muddocs");
+builder.AddDotnetProject("muddocs", "../MudDocs/MudDocs.csproj");
 
 builder.Build().Run();
