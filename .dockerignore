@@ -11,10 +11,10 @@
 # The container clones it at runtime into the /app/data volume.
 # Default runtime cache location (RepositoryOptions.DataPath = "./data/").
 data/
-src/MudBlazor.Mcp/data/
+src/MudDocs/data/
 
-# Projects not required to build MudBlazor.Mcp
-src/MudBlazor.Mcp.AppHost/
+# Projects not required to build MudDocs
+src/MudDocs.AppHost/
 tests/
 
 # Documentation & engineering scripts – not needed inside the image.

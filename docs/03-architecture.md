@@ -81,9 +81,9 @@ This document provides a deep technical dive into the Mud MCP architecture, incl
 ### Entry Point Routing
 
 ```text
-mudmcp args -> Program.cs: CliApp.IsCliInvocation(args)
+muddocs args -> Program.cs: CliApp.IsCliInvocation(args)
   +-- true -> CliApp.RunAsync -> CliArgs -> CliCommands
-  |             -> IndexStore (~/.mudmcp/v9.0.0/store/*.json)
+  |             -> IndexStore (~/.muddocs/v9.0.0/store/*.json)
   |             -> CompactFormatter | Tools.Render* | CliJsonContext -> stdout
   |             index -> McpServerHost.RegisterCoreServices
   |                   -> ComponentIndexer.BuildIndexAsync -> index.json + store/
@@ -95,8 +95,10 @@ mudmcp args -> Program.cs: CliApp.IsCliInvocation(args)
 ```
 
 CLI routing applies when the first argument is `help`, `--help` or `-h`, or
-starts with neither `-` nor `/` and contains no `=`. No arguments, `--stdio`,
-`--http`, `--version`, `--urls`, host `key=value` and `/key` stay on the MCP path.
+starts with neither `-` nor `/` and contains no `=`. No arguments show CLI help
+unless `MUDBLAZOR_VERSION` is set (IIS-style hosting), which stays on the MCP
+path. `--stdio`, `--http`, `--version`, `--urls`, host `key=value` and `/key`
+always stay on the MCP path.
 `--http` explicitly selects the existing default transport; combining it with
 `--stdio` is an error before version resolution.
 
@@ -521,7 +523,7 @@ Alongside the unchanged schema-6 `index.json`, each version has a `store/`:
 API references are derived rather than duplicated. Every full index build
 writes the store; a cached load writes it if the manifest is absent, its schema
 differs from `IndexStore.SchemaVersion`, or its version differs from the request.
-Existing caches therefore migrate on MCP startup or explicit `mudmcp index`.
+Existing caches therefore migrate on MCP startup or explicit `muddocs index`.
 
 Writes serialize into a unique temporary sibling directory, then rename the
 old store aside and the new directory into place. A reader sees a complete old
@@ -556,7 +558,7 @@ private readonly ConcurrentDictionary<string, ComponentInfo> _components;
 
 ### ServiceDefaults
 
-The `MudBlazor.Mcp.ServiceDefaults` project provides:
+The `MudDocs.ServiceDefaults` project provides:
 
 ```csharp
 public static IHostApplicationBuilder AddServiceDefaults(this IHostApplicationBuilder builder)
@@ -579,7 +581,7 @@ Orchestration via Aspire:
 
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
-builder.AddProject<Projects.MudBlazor_Mcp>("mudblazor-mcp");
+builder.AddDotnetProject("muddocs", "../MudDocs/MudDocs.csproj");
 builder.Build().Run();
 ```
 
